@@ -6,6 +6,7 @@
 package app
 
 import (
+	"context"
 	"slices"
 	"time"
 
@@ -324,6 +325,11 @@ type App struct {
 	sync      syncState
 	newRemote func(config.SyncSettings, string) (cloudsync.Remote, error)
 
+	// The ATSi device directory (atsi.go), and how it reads its
+	// manifest: fetchATSiManifest, which tests replace.
+	atsi      atsiState
+	fetchATSi func(context.Context, config.ATSiSettings, string) ([]byte, error)
+
 	// The command bar's history of each host (commandbar_data.go).
 	history cmdHistories
 
@@ -363,11 +369,13 @@ func New(plat Platform) *App {
 		importSources: allImportSources(),
 		home:          homeDir,
 		newRemote:     syncRemote,
+		fetchATSi:     fetchATSiManifest,
 	}
 	a.wins = []*mainWin{a.mainWin}
 	a.hosts, _ = config.LoadHosts()
 	a.keys, _ = config.LoadKeys()
 	a.settings = config.LoadSettings()
+	a.loadATSi() // before the tree opens its folders
 	a.loadAppearance()
 	a.restoreLayout()
 	a.restoreLeftPanel()
@@ -401,6 +409,7 @@ func (a *App) buildMain(c *ui.Context) {
 	a.saveLayoutAtRest(c)
 	a.saveCmdTextAtRest(c)
 	a.syncTick(c)
+	a.atsiTick(c)
 	a.leavePanelRow(-1)
 	a.retitlePanelWindows()
 	if a.fullScreen.on {

@@ -12,6 +12,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
   - [安全](#安全)
 - [settings.json](#settingsjson)
 - [同步](#同步)
+- [ATSi 设备目录](#atsi-设备目录)
 - [命令历史](#命令历史)
 - [quickcommands.json](#quickcommandsjson)
 - [commandeditor.txt](#commandeditortxt)
@@ -36,6 +37,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `icon-themes/` | 从 VSIX 文件安装的文件图标主题，存成 `<发布者>.<名称>.vsix`。 |
 | `sync-state.json` | 上次同步的状态（见[同步](#同步)）。 |
 | `hosts.before-sync.json` | 上次改动了它的同步之前的 `hosts.json`。 |
+| `atsi-tree.json` | ATSi 设备目录上次同步成功的清单（见 [ATSi 设备目录](#atsi-设备目录)）。 |
 | `history/<主机 ID>.txt` | 命令输入框按主机保存的历史，本地终端的历史是 `history/local.txt`（见[命令历史](#命令历史)）。 |
 | `quickcommands.json` | 命令页的快捷命令（见 [quickcommands.json](#quickcommandsjson)）。 |
 | `quickcommands.json.broken-<日期-时间>` | 读不出来的 `quickcommands.json` 的副本。 |
@@ -214,7 +216,7 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 | `auto` | `true` 时自动同步。 | 关闭。 |
 | `interval` | 自动同步的间隔分钟数：5、15、30 或 60。 | 15 |
 
-`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`bottomPanelSide`、`rightPanelWidth`、`monitorSide`、`rightMonitorPercent`、`monitorSlot`、`sessionListSlot`、`bottomPanelSlot`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`downloadDir`、`askDownloadDir`、`sftpQuickDelete`、`noConfirmSftpQuickDelete`、`sftpMenuOrder`、`sftpMenuHidden`、`sync`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`leftPanelPage` 和 `connectionTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
+`settings.json` 的每个键要么同步，要么留在各自的电脑上，两个列表是 `internal/config/sync.go` 里的 `syncedSettings` 和 `localSettings`。留在本机的有：`sidebarWidth`、`monitorPercent`、`terminalPercent`、`treeWidth`、`procListPercent`、`procFieldsPercent`、`netListPercent`、`monitorHidden`、`bottomPanelHidden`、`bottomPanelSide`、`rightPanelWidth`、`monitorSide`、`rightMonitorPercent`、`monitorSlot`、`sessionListSlot`、`bottomPanelSlot`、`commandEditorShown`、`commandEditorWidth`、`commandEditorPercent`、`commandEditorNoEnter`、`commandEditorClear`、`termBackground`、`localShell`、`sshAgent`、`downloadDir`、`askDownloadDir`、`sftpQuickDelete`、`noConfirmSftpQuickDelete`、`sftpMenuOrder`、`sftpMenuHidden`、`sync`、`atsi`、`geoLocations`、`geoLocationsV6`、`geoOnline`、`leftPanelPage` 和 `connectionTreeExpanded`（左侧面板显示哪一页、展开了哪些文件夹，是这台电脑上窗口留下的样子，和窗格大小一样），以及从 VSIX 安装或在编辑器扩展里找到的 `fileIconTheme`。
 
 另有两个文件属于同步，和 `hosts.json` 放在一起：
 
@@ -222,6 +224,72 @@ Finallyshell 把主机和设置存在普通的 JSON 文件里。密码从不写�
 - `hosts.before-sync.json`：上次改动了 `hosts.json` 的同步之前的 `hosts.json`。
 
 服务上的文件 `finallyshell-sync.json` 是 JSON：`{"app": "finallyshell", "format": 1, "kdf": "argon2id", "salt": ..., "t": 3, "m": 65536, "p": 4, "cipher": "aes-256-gcm", "nonce": ..., "data": ...}`，二进制字段是 base64。`data` 解密后是 `{"schema": 1, "device": ..., "updatedAt": ..., "folders": [...], "hosts": [...], "settings": {...}, "secrets": {...}}`：folders 和 hosts 就是 `hosts.json` 里的，settings 是 `settings.json` 里同步的键，secrets 是已保存的密码，按它们在凭据存储里的键存放。
+
+## ATSi 设备目录
+
+ATSi 设备目录（见 [ATSi 设备目录](features.md#atsi-设备目录)）是 `settings.json` 的 `atsi` 对象，只留在本机（不参加同步），从没设置过时没有这个键：
+
+| 键 | 含义 | 默认值（没有这个键时） |
+|---|---|---|
+| `source` | `url` 通过 HTTP(S) 读取设备清单，`file` 读取本机上的文件。 | 没有设备目录。 |
+| `url` | 清单的 `http://` 或 `https://` 地址，用于 `url`。 | 无。 |
+| `file` | 清单的路径，用于 `file`。 | 无。 |
+| `interval` | 两次同步之间的分钟数：5、10、15、30 或 60。 | 10 |
+| `tokenOrigin` | 保存 Bearer 令牌时 `url` 的源（`https://主机:端口`）：令牌只发给它。 | 无。 |
+
+这些字段按输入原样保存，中间的空格也保留；使用时忽略首尾空格。
+
+地址的 Bearer 令牌不在这个文件里：它保存在系统的凭据存储里，键是 `atsi/token`；输入框失去焦点或停止输入两秒后才保存，不是每按一个键就写一次。它以 `Authorization: Bearer <令牌>` 发送，只经 `https://`（有令牌而地址是 `http://` 时同步直接失败，不明文发送），也只发给 `tokenOrigin`：地址改到另一台服务器后，重新输入令牌之前不会发送；这时服务器拒绝请求的话，状态会说明原因。从 `https://` 重定向到 `http://` 会被拒绝。
+
+设备清单是 JSON：
+
+```json
+{
+  "version": 1,
+  "companies": [
+    { "name": "大连瑞昇达", "hosts": [
+      { "name": "1 号机", "host": "192.168.1.11", "port": 22, "user": "syk", "note": "" }
+    ]}
+  ]
+}
+```
+
+- `version` 是 `1`。
+- `companies` 和 `devices` 至少要有一个是列表：两个都没有、或都是 `null` 的清单整个不用（这通常是键改了名或生成器中途失败）。空列表 `[]` 是明确的空清单。
+- 每个公司有 `name`，即它的文件夹名；同名的公司合并成一个。
+- 每台主机有 `name` 和 `host`（IP 地址或域名），都是必填；`port` 缺省为 22（只在这里）；和 `devices` 一样，`"enabled": false` 的主机不列出；`id`（可选）是你自定的标识（如序列号），地址或端口变了也能保持主机的身份（见下文）：字符串，或按原样读成字符串的数字（`42` 即 `"42"`），不能为空、不能含控制字符，并且要唯一：拿到另一台设备用过的 `id` 的设备会接管它的连接，包括保存的密码；`user` 和 `note` 可选（没有 `user` 的主机保留在连接编辑器里设的用户）。同一个公司里每个 `host` 只能出现一次。
+- 清单里从不放密码：首次连接时询问，和其他主机一样保存（见[密码存在哪里](#密码存在哪里)）。
+
+除了 `companies`，也可以（或同时）用 `devices` 平铺列出设备，和 PM 平台按 NPS 隧道生成的设备清单一致：
+
+```json
+{
+  "version": 1,
+  "devices": [
+    { "pid": "AT_3590_040B", "customer": "湖南合创", "name": "", "host": "203.0.113.5", "port": 50022,
+      "user": "syk", "online": true, "remark": "AT_3590_040B-湖南合创" }
+  ]
+}
+```
+
+- `pid` 是设备在 PM 平台的 ID；没有时取 `remark` 开头的 PID（如 `AT_3590_040B`，规则同 PM 平台 `remote_access_sync.py` 的 `PID_RE`）。
+- `customer` 是设备所在的公司文件夹；为空时取 `remark` 里 PID 后面的客户名（`AT_3590_040B-湖南合创`）；都没有时归到「未分配」文件夹。这些文件夹排在 `companies` 的公司之后，按首次出现的顺序。
+- 这里 `name` 可选：没有时用 `pid` 显示。
+- `id`（可选）和 `companies` 里一样，用来标识没有 `pid` 的设备。
+- `host` 和 `port` 是 SSH 入口，即 NPS 隧道的服务器地址和端口，都是必填；没有时读 PM 平台的字段名 `proxyHost` 和 `proxyPort`。这里没有缺省端口：22 会连到 NPS 服务器自己的 SSH，而不是设备。`enabled: false` 的设备不列出。
+- 同一个 `pid` 出现多次（一个 NPS 客户端有几条隧道）时，取 `online: true` 的那条，都不在线就取第一条，和 PM 平台的规则一样。
+- `online`（可选）表示隧道客户端是否在线：“连接”页把离线设备显示为灰色，鼠标悬停时显示“在线”或“离线”。
+- `note` 为空时，`remark` 作为设备的备注。
+
+不是合法 JSON 或 `version` 不对的清单整个不用；`companies` 是手写的，其中有错（缺字段、类型不对、主机重复）时也整个不用，报错按公司名和主机在公司里的序号指出：设备目录保持原样。`devices` 里有错的条目（不是这个格式的对象，缺 `host`、缺 `port`、`name` 和 `pid` 都没有，或没有 `pid` 的设备重复）逐条跳过，其余照常使用：状态显示“部分条目不合格：已跳过 N 条，已用 M 条”。条目被跳过、但还能读出 `pid` 的设备（取自 `pid`，即使类型不对，或取自 `remark`）仍算在清单里：它的连接如果还显示着，就保持原样，沿用上次的地址和端口，直到条目改对；已经标为删除的仍是删除。名称、地址、PID 或 `id` 含控制字符的条目也算有错。
+
+`devices` 里跳过的条数多于保留的条数，或者全部被跳过时（例如 3 条里 2 条不合格，或 3 条全不合格），整份清单不用，这通常是 PM 平台改了格式：这次同步算失败，不删除任何设备，`atsi-tree.json` 保留上一份好的清单，状态显示“不合格条目过多，本次同步已放弃”和跳过的条数。跳过的不超过一半（2 条里 1 条、4 条里 1 条）时照上面的办法使用。空列表、或设备全是 `enabled: false` 时没有跳过，照常使用。
+
+设备有 `pid` 时按 `pid` 识别，所以换客户或换隧道后仍是同一台；没有时按 `id`；都没有时按“公司名 + `host` + `port`”三者一起识别（同一台 NPS 服务器后面的设备共用它的地址）。在 `hosts.json` 里，根文件夹的 ID 是 `atsi`，公司文件夹是由公司名算出的 `atsi-c-<哈希>`，主机是由这个标识算出的 `atsi-h-<哈希>`，三种标识各有自己的命名空间。只要设备还列在清单里，ID 就不变，所以同步时原地更新主机，会话、命令历史和保存的密码都还在：程序重启、关掉设备目录再打开、设备暂时不在清单里后又回来，都是同一台主机。没有 `pid` 和 `id` 的设备改了公司名、地址或端口，就成了另一台主机；反过来，之后在同一公司、地址和端口上列出的设备会被当成同一台，继承它的连接和保存的密码，比如 NPS 端口分给了另一台设备时：可能出现这种情况的设备，请给它 `pid` 或 `id`。主机上的其他设置（登录方式、密钥、代理、隧道和终端选项）归用户，在连接编辑器里设置，同步时保留。
+
+从清单里去掉的主机，以及关闭设备目录时它的主机，都不会被删掉，而是标为已删除（`hosts.json` 里的 `deletedAt`），哪里都不显示，连接管理器的“显示已删除”里也没有；清单以同样的标识再列出它时原样恢复，设置、会话、命令历史和保存的密码都还在。离开清单 90 天后才彻底删除，连同保存的密码和命令历史。用户自己的主机和文件夹从不改动；导入到与设备目录文件夹同名的文件夹时，会建成用户自己的文件夹。
+
+`atsi-tree.json` 和 `hosts.json` 放在一起，保存上次同步成功的清单（`manifest`）、来源（`source`）和时间（`syncedAt`）：启动时在第一次同步之前、以及离线时，都用它显示设备目录。换了清单来源后，树里仍显示上一个来源的设备目录，状态会说明这一点，直到新来源同步成功；“上次同步”的时间只算当前来源的。
 
 ## 命令历史
 

@@ -183,15 +183,23 @@ func (a *App) keepSyncSecret(key, v string) {
 
 // localPayload is this device's payload, without secrets: its folders
 // and hosts, each without the time it last connected, which stays on this
-// device, and the settings that are synced.
+// device, and the settings that are synced. The ATSi directory's folders
+// and hosts are left out: each device makes its own from the manifest
+// (atsi.go).
 func (a *App) localPayload() *cloudsync.Payload {
 	p := &cloudsync.Payload{Schema: cloudsync.PayloadSchema, Settings: config.SyncedSettings(a.settings)}
 	for _, f := range a.hosts.Folders {
+		if config.IsATSiFolder(f.ID) {
+			continue
+		}
 		if b, err := json.Marshal(f); err == nil {
 			p.Folders = append(p.Folders, b)
 		}
 	}
 	for _, h := range a.hosts.Hosts {
+		if config.IsATSiHost(h.ID) {
+			continue
+		}
 		c := h.Clone()
 		c.LastConnectedAt = time.Time{}
 		if b, err := json.Marshal(c); err == nil {
@@ -206,7 +214,9 @@ func (a *App) localPayload() *cloudsync.Payload {
 func (a *App) syncSecretKeys() []string {
 	var keys []string
 	for _, h := range a.hosts.Hosts {
-		if h.RemembersPassword() && !h.Deleted() {
+		// The ATSi directory's hosts are this device's, as their
+		// passwords (localPayload).
+		if h.RemembersPassword() && !h.Deleted() && !config.IsATSiHost(h.ID) {
 			for _, name := range hostSecretNames {
 				keys = append(keys, hostSecretKey(h.ID, name))
 			}
@@ -381,18 +391,30 @@ func (a *App) applyPayload(p *cloudsync.Payload) {
 	local := a.localPayload()
 	if !sameList(local.Folders, p.Folders) || !sameList(local.Hosts, p.Hosts) {
 		config.BackupHostsBeforeSync(a.hosts)
+		// The ATSi directory stays as this device has it, first, and what
+		// another device sent of one is dropped (localPayload).
 		var folders []*config.Folder
-		for _, raw := range p.Folders {
-			f := &config.Folder{}
-			if json.Unmarshal(raw, f) == nil && f.ID != "" {
+		var hosts []*config.Host
+		kept := map[string]bool{}
+		for _, f := range a.hosts.Folders {
+			if config.IsATSiFolder(f.ID) {
 				folders = append(folders, f)
 			}
 		}
-		var hosts []*config.Host
-		kept := map[string]bool{}
+		for _, h := range a.hosts.Hosts {
+			if config.IsATSiHost(h.ID) {
+				hosts, kept[h.ID] = append(hosts, h), true
+			}
+		}
+		for _, raw := range p.Folders {
+			f := &config.Folder{}
+			if json.Unmarshal(raw, f) == nil && f.ID != "" && !config.IsATSiFolder(f.ID) {
+				folders = append(folders, f)
+			}
+		}
 		for _, raw := range p.Hosts {
 			h := &config.Host{}
-			if json.Unmarshal(raw, h) != nil || h.ID == "" || kept[h.ID] {
+			if json.Unmarshal(raw, h) != nil || h.ID == "" || kept[h.ID] || config.IsATSiHost(h.ID) {
 				continue
 			}
 			kept[h.ID] = true

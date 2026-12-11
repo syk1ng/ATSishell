@@ -1902,5 +1902,76 @@
   "errAgentRefused": "The server refused every key in the SSH agent",
   "errAgentSign": "The SSH agent did not sign the login (denied, or it failed): {error}",
   "connectSelected": "Connect Selected",
-  "connectSelectedBody": "Open a session to each selected connection?"
+  "connectSelectedBody": "Open a session to each selected connection?",
+  "optionsATSi": "ATSi directory",
+  "atsiIntro": "The ATSi folder, always first in the connection tree, lists the devices at each customer company, made from a manifest that syncs at start and at the interval below. Its folders and hosts are not renamed, moved or deleted by hand; passwords are never in the manifest and are asked for at the first connection.",
+  "atsiSource": "Manifest",
+  "atsiSourceOff": "Off",
+  "atsiSourceURL": "HTTP(S) URL",
+  "atsiSourceFile": "Local file",
+  "atsiURL": "URL",
+  "atsiToken": "Bearer token",
+  "atsiTokenHint": "Optional. Sent as \"Authorization: Bearer …\" and kept in the system's credential store.",
+  "atsiFile": "File",
+  "atsiInterval": "Sync",
+  "atsiSyncNow": "Sync ATSi Now",
+  "atsiSyncing": "Syncing the ATSi directory…",
+  "atsiLastSynced": "ATSi directory synced {time}",
+  "@atsiLastSynced": {
+    "placeholders": {
+      "time": {
+        "type": "String",
+        "example": "2026-12-10 14:02"
+      }
+    }
+  },
+  "atsiSyncFailed": "ATSi sync failed: {error} (last synced {time})",
+  "@atsiSyncFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String",
+        "example": "HTTP 503 Service Unavailable"
+      },
+      "time": {
+        "type": "String",
+        "example": "2026-12-10 14:02"
+      }
+    }
+  },
+  "atsiNeverSynced": "never",
+  "atsiBadURL": "the manifest URL must start with http:// or https://",
+  "atsiManagedFields": "Name, host, port and notes come from the ATSi manifest.",
+  "atsiOnline": "Online",
+  "atsiOffline": "Offline",
+  "atsiSkipped": "{skipped, plural, one {skipped # invalid entry} other {skipped # invalid entries}}, used {used}",
+  "@atsiSkipped": {
+    "placeholders": {
+      "skipped": {
+        "type": "int"
+      },
+      "used": {
+        "type": "int"
+      }
+    }
+  },
+  "atsiStale": "showing the directory of the previous manifest until this one syncs",
+  "atsiTokenNeedsHTTPS": "the bearer token is only sent over https://",
+  "atsiDowngrade": "the server redirected from https:// to http://, which was refused",
+  "atsiTokenOtherOrigin": "The token was saved for another address and is not sent to this one: enter it again for this URL.",
+  "atsiHostGone": "This device has left the ATSi manifest: the changes were not saved.",
+  "atsiTooManyInvalid": "{skipped} of {total} device entries are invalid (as {example}): too many, so this sync was abandoned and nothing was changed",
+  "@atsiTooManyInvalid": {
+    "placeholders": {
+      "skipped": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      },
+      "example": {
+        "type": "String",
+        "example": "device 1: AT_3590_040B has no port"
+      }
+    }
+  }
 }

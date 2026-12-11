@@ -12,6 +12,7 @@ supported. [configuration.md](configuration.md) covers the files on disk;
   - [Bottom panel maximized or in a window](#bottom-panel-maximized-or-in-a-window)
   - [Coding agents in tabs](#coding-agents-in-tabs)
 - [Connections page](#connections-page)
+- [ATSi directory](#atsi-directory)
 - [New tab and quick connect](#new-tab-and-quick-connect)
 - [Local terminal](#local-terminal)
 - [Connection manager](#connection-manager)
@@ -435,7 +436,8 @@ connecting.
   to folder and Delete on a folder; New connection and New folder on the empty space
   under the rows. F2 and Delete work on the selected row. Rows are
   dragged onto a folder, or onto a connection for its folder, to move
-  them, as in the connection manager.
+  them, as in the connection manager. The ATSi directory's rows are not
+  renamed, moved or deleted (see [ATSi directory](#atsi-directory)).
 - Deleting asks first, for a connection too: it moves to the deleted
   connections, which the page does not list, and which "Show deleted" in
   the connection manager lists to restore.
@@ -456,6 +458,70 @@ open are `connectionTreeExpanded`, by folder ID, so a folder keeps being
 open as it is renamed or moved. Until a folder is opened or closed on the
 page, every folder is open. Neither is synced: they are where this
 computer's window was left, as the pane sizes are.
+
+## ATSi directory
+
+The ATSi device directory lists the Linux devices at each customer site,
+from a manifest rather than by hand. Once set up in Options › ATSi
+directory, a folder named **ATSi** is always the first row of the
+Connections page and of the connection manager, whatever the sort, with
+a folder per customer company in it, and that company's devices in each.
+
+- Options › ATSi directory chooses the manifest: an HTTP(S) URL, with an
+  optional bearer token kept in the system's credential store, or a
+  local JSON file; and how often to sync, every 10 minutes unless
+  changed. Its format is in
+  [configuration.md](configuration.md#atsi-directory). The token is sent
+  over HTTPS only, and to the server it was entered for only: after the
+  URL changes to another server, the page asks for it again.
+- The manifest can list the devices flat, as the PM platform's device
+  list from the NPS tunnels has them: each goes in its customer's folder,
+  the customer of its remark (`AT_3590_040B-湖南合创`), or `未分配`
+  (unassigned). A device the manifest says is offline shows muted, and
+  its tooltip says Online or Offline. An entry of such a list that is
+  wrong, as one without its port, is skipped and the rest are kept; the
+  status says how many were skipped and how many used. A list with more
+  entries wrong than right, or a manifest without its list of devices or
+  companies, is refused whole, as a failed sync: the directory and its
+  cache stay as they were.
+- The directory syncs at start, then at that interval. "Sync ATSi Now",
+  on the page and in the ATSi folder's context menu, syncs at once.
+- A sync that fails (no network, an HTTP error, a manifest that is not
+  valid) keeps the directory as it was, and the Connections page says
+  why under its tree, with the time of the last sync that worked; the
+  ATSi folder's tooltip shows that time too.
+- The last manifest that synced is kept in `atsi-tree.json`, so the
+  directory shows at once at start and offline. After the manifest's
+  source changes, the directory of the previous one stays, marked as
+  such in the status, until the new one syncs.
+- The directory's folders and connections cannot be renamed, moved,
+  dragged or deleted, and nothing can be dropped or created in them, as
+  the next sync would undo it: their menus leave those out, and F2 and
+  Delete do nothing on them. Connect, Open in new window, Connect all
+  and Copy host work as for any connection.
+- Edit opens the connection editor with the name, host, port and notes
+  shown but not editable, as the manifest has them (and the user, when
+  the manifest names one). How the connection logs in, its key, proxy,
+  tunnels and terminal options are yours to set, and stay through syncs.
+  Passwords are never in the manifest: the first connection asks, as
+  for any connection, and "Remember password" keeps it. If the device
+  leaves the manifest while the editor is open, OK says so and saves
+  nothing.
+- Duplicate makes a copy at the top level that is your own, to change
+  freely.
+- A sync updates each connection in place, so its sessions, history and
+  saved password stay. A connection removed from the manifest is hidden,
+  not deleted: it is not among the deleted connections either, and comes
+  back as it was, with all you set on it, when the manifest lists it
+  again with the same identity (its PID, its `id`, else its company,
+  address and port); only 90 days later is it removed for good. A device
+  without a PID or `id` that moves to another address or port is a new
+  connection. Your own folders and
+  connections are never touched.
+- The directory is not synced between computers by Options › Sync: each
+  computer makes its own from the manifest. Turning it off (Manifest:
+  Off) removes it from the tree; its connections come back as they were
+  when it is turned on again.
 
 ## New tab and quick connect
 

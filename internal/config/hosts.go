@@ -426,9 +426,11 @@ func (s *Store) Live() []*Host {
 	return slices.DeleteFunc(slices.Clone(s.Hosts), (*Host).Deleted)
 }
 
-// Deleted are the soft-deleted hosts, the last deleted first.
+// Deleted are the soft-deleted hosts, the last deleted first. Those of
+// the ATSi directory that left its manifest are not among them: they are
+// kept to come back, not to be restored by hand (MergeATSi).
 func (s *Store) Deleted() []*Host {
-	hosts := slices.DeleteFunc(slices.Clone(s.Hosts), func(h *Host) bool { return !h.Deleted() })
+	hosts := slices.DeleteFunc(slices.Clone(s.Hosts), func(h *Host) bool { return !h.Deleted() || IsATSiHost(h.ID) })
 	slices.SortStableFunc(hosts, func(a, b *Host) int { return b.DeletedAt.Compare(a.DeletedAt) })
 	return hosts
 }

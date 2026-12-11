@@ -114,6 +114,9 @@ var (
 		"downloadDir", "askDownloadDir",
 		"sftpQuickDelete", "noConfirmSftpQuickDelete", "sftpMenuOrder", "sftpMenuHidden",
 		"sync",
+		// The ATSi directory is made on each device from its manifest,
+		// whose file path is this device's, and is not synced either.
+		"atsi",
 		// Agreeing to download the location data, or to send the
 		// server's peers to an online service, is each device's own:
 		// the data is downloaded on each, over its own network, and a

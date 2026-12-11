@@ -159,6 +159,12 @@ func (a *App) newManagerTree(m *managerState) *managerTree {
 		if h.Deleted() && !m.showDeleted || t.search && !hostMatches(h, words) {
 			continue
 		}
+		// An ATSi device that left the manifest is kept, deleted, to come
+		// back as it was; it is not the user's to restore, and no list,
+		// "Show deleted" included, shows it (Store.MergeATSi).
+		if h.Deleted() && config.IsATSiHost(h.ID) {
+			continue
+		}
 		folder := a.folderOf(h)
 		t.hosts[folder] = append(t.hosts[folder], h)
 		if t.search {
@@ -195,6 +201,12 @@ func (t *managerTree) contents(folder string) []managerItem {
 		slices.SortStableFunc(folders, func(x, y *config.Folder) int {
 			return sortDir(strings.Compare(strings.ToLower(x.Name), strings.ToLower(y.Name)), t.m.sort)
 		})
+	}
+	// The ATSi directory's root stays first, as the sort moves the rest.
+	if i := slices.IndexFunc(folders, func(f *config.Folder) bool { return f.ID == config.ATSiRootID }); i > 0 {
+		folders = slices.Clone(folders)
+		root := folders[i]
+		folders = slices.Insert(slices.Delete(folders, i, i+1), 0, root)
 	}
 	for _, f := range folders {
 		if !t.search || t.matches[f.ID] {
@@ -501,15 +513,17 @@ func (m *managerState) rowOfItem(it managerItem) int {
 // treeTarget is the folder new hosts and folders go in: the folder
 // chosen in m, the one of the host chosen, else the folder shown.
 func (a *App) treeTarget(m *managerState) string {
+	// The ATSi directory's folders hold only what its manifest lists:
+	// the top level instead (userFolder).
 	if it, ok := m.chosen(); ok {
 		if !it.isHost() {
-			return it.folder
+			return userFolder(it.folder)
 		}
 		if h := a.hosts.Host(it.host); h != nil {
-			return a.folderOf(h)
+			return userFolder(a.folderOf(h))
 		}
 	}
-	return m.filter
+	return userFolder(m.filter)
 }
 
 // treeFrame readies the tree of m for a frame, before it is built: it
@@ -548,7 +562,13 @@ func (a *App) treeFrame(c *ui.Context, m *managerState, t *managerTree) (choose 
 	m.tree.List.DragRows = func(rows []int) any {
 		var items managerDrag
 		for _, r := range rows {
-			items = append(items, m.tree.Item(r))
+			// The ATSi directory's rows stay where its manifest puts them.
+			if it := m.tree.Item(r); !atsiLocked(it) {
+				items = append(items, it)
+			}
+		}
+		if len(items) == 0 {
+			return nil
 		}
 		return items
 	}
@@ -705,7 +725,9 @@ func (a *App) managerTable(c *ui.Context, later *[]func()) {
 	table.Children(func() {
 		if t.search && len(t.roots()) == 0 {
 			widgets.Muted(c, locales.NoMatchingHosts()).Padding(12)
-		} else if len(a.hosts.Hosts) == 0 && len(a.hosts.Folders) == 0 {
+		} else if len(a.hosts.Live()) == 0 && len(a.hosts.Deleted()) == 0 && len(a.hosts.Folders) == 0 {
+			// Empty but for ATSi devices kept, hidden, to come back, which
+			// Deleted leaves out.
 			widgets.Muted(c, locales.ManagerEmpty()).Padding(12)
 		}
 	})
@@ -753,6 +775,17 @@ func (a *App) managerItemMenu(c *ui.Context, m *managerState, menu *ui.Menu, it 
 		}
 		if menu.Item(locales.ConnectAll()).Disabled(len(a.folderHosts(m, f.ID)) == 0).Chosen() {
 			do(func() { a.connectAll(m, f.ID) })
+		}
+		// The ATSi directory's folders are its manifest's: no new items,
+		// rename, move or delete, which the next sync would undo.
+		if atsiLocked(it) {
+			if f.ID == config.ATSiRootID {
+				menu.Separator()
+				if menu.Item(locales.AtsiSyncNow()).Disabled(a.atsi.running || !a.settings.ATSi.Enabled()).Chosen() {
+					do(func() { a.syncATSiNow(time.Now()) })
+				}
+			}
+			return
 		}
 		menu.Separator()
 		if menu.Item(locales.NewConnection()).Chosen() {
@@ -807,6 +840,14 @@ func (a *App) managerItemMenu(c *ui.Context, m *managerState, menu *ui.Menu, it 
 	if menu.Item(locales.Duplicate()).Chosen() {
 		do(func() { a.duplicateHost(m, h) })
 	}
+	// An ATSi host is renamed, moved and deleted by its manifest only.
+	if atsiLocked(it) {
+		menu.Separator()
+		if menu.Item(locales.CopyHost()).Chosen() {
+			c.WriteClipboard(h.Addr)
+		}
+		return
+	}
 	if menu.Item(locales.Rename()).Shortcut(0, ui.KeyF2).Chosen() {
 		do(func() { a.renameItem(m, it) })
 	}
@@ -837,6 +878,10 @@ func (a *App) moveMenu(m *managerState, menu *ui.Menu, it managerItem, do func(f
 			do(func() { a.moveItems(m, managerDrag{it}, "") })
 		}
 		for _, f := range a.allFolders() {
+			// The ATSi directory takes nothing in.
+			if config.IsATSiFolder(f.ID) {
+				continue
+			}
 			inside := !it.isHost() && slices.ContainsFunc(a.hosts.FolderPath(f.ID), func(g *config.Folder) bool { return g.ID == it.folder })
 			if menu.Item(a.folderLabel(f.ID)).ID(f.ID).Disabled(f.ID == here || inside).Chosen() {
 				do(func() { a.moveItems(m, managerDrag{it}, f.ID) })
@@ -935,6 +980,7 @@ func (a *App) openFromTree(m *managerState, hosts []*config.Host) {
 // newConnectionIn opens the editor for a new host in folder, from the
 // tree of m: modal to the manager, or a child of the main window.
 func (a *App) newConnectionIn(m *managerState, folder string) {
+	folder = userFolder(folder) // not into the ATSi directory
 	open := a.windowOpen(WindowEditor)
 	a.openEditor(nil, m.win)
 	if !open && a.editor != nil {
@@ -945,6 +991,7 @@ func (a *App) newConnectionIn(m *managerState, folder string) {
 // newFolderIn asks for the name of a folder to make in parent, in the
 // window of the tree of m.
 func (a *App) newFolderIn(m *managerState, parent string) {
+	parent = userFolder(parent) // not into the ATSi directory
 	m.prompt = &managerPrompt{title: locales.NewFolder, name: locales.NewFolder(), ok: func(name string) {
 		f := a.hosts.AddFolder(name, parent)
 		m.reveal(managerItem{folder: f.ID})
@@ -955,6 +1002,10 @@ func (a *App) newFolderIn(m *managerState, parent string) {
 // renameItem asks for a new name of the folder or host, in the window of
 // the tree of m.
 func (a *App) renameItem(m *managerState, it managerItem) {
+	// The ATSi directory's names are its manifest's: F2 does nothing.
+	if atsiLocked(it) {
+		return
+	}
 	if h := a.hosts.Host(it.host); it.isHost() && h != nil {
 		m.prompt = &managerPrompt{title: locales.RenameConnection, name: h.Name, optional: true, ok: func(name string) {
 			h.Name = name
@@ -976,6 +1027,11 @@ func (a *App) renameItem(m *managerState, it managerItem) {
 // tree of m. The Connections page asks before a host goes to the deleted
 // ones too, as it does not list them to restore.
 func (a *App) deleteItem(m *managerState, it managerItem) {
+	// The ATSi directory's rows go only as its manifest drops them:
+	// Delete does nothing.
+	if atsiLocked(it) {
+		return
+	}
 	if !it.isHost() {
 		f := a.hosts.Folder(it.folder)
 		if f == nil {
@@ -1085,6 +1141,10 @@ func (a *App) duplicateHost(m *managerState, h *config.Host) {
 		dup.ID += "-"
 	}
 	dup.Name = locales.CopyOfName(h.Title())
+	// A copy of an ATSi host is the user's own, out of the directory.
+	if config.IsATSiHost(h.ID) {
+		dup.Folder = ""
+	}
 	dup.LastConnectedAt, dup.DeletedAt, dup.CreatedAt = time.Time{}, time.Time{}, time.Now()
 	i := slices.Index(a.hosts.Hosts, h)
 	a.hosts.Hosts = slices.Insert(a.hosts.Hosts, i+1, dup)
@@ -1103,9 +1163,12 @@ func (a *App) duplicateHost(m *managerState, h *config.Host) {
 // into a folder inside it. Selected descendants travel with a selected
 // parent rather than being moved out of it separately.
 func (a *App) moveItems(m *managerState, items managerDrag, folder string) {
-	if folder != "" && a.hosts.Folder(folder) == nil {
+	// Nothing goes into the ATSi directory, by a drop or the menu.
+	if folder != "" && a.hosts.Folder(folder) == nil || config.IsATSiFolder(folder) {
 		return
 	}
+	// Nor out of it: its rows stay where its manifest puts them.
+	items = slices.DeleteFunc(slices.Clone(items), atsiLocked)
 	items = a.topLevelItems(items)
 	path := a.hosts.FolderPath(folder)
 	moved := false

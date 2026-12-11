@@ -92,6 +92,10 @@ type connEditor struct {
 	proxy                   proxyFields  // the Proxy page (editor_proxy.go)
 	tunnels                 tunnelEditor // see editor_tunnels.go
 	folder                  string       // a new host's, from the manager
+	// atsi says the host is the ATSi directory's (atsi.go): its name,
+	// address, port and notes are its manifest's, shown but not edited,
+	// and its user too when atsiUser.
+	atsi, atsiUser bool
 	// tree is the tree of hosts that opened the editor, which shows the
 	// host once saved: the manager's when nil.
 	tree *managerState
@@ -137,6 +141,8 @@ func (a *App) openEditor(h *config.Host, from WindowKind) {
 	ed := &connEditor{port: "22", user: "root", auth: config.AuthPassword, remember: true, monitor: true}
 	if h != nil {
 		ed.id = h.ID
+		ed.atsi = config.IsATSiHost(h.ID)
+		ed.atsiUser = ed.atsi && a.atsi.withUser[h.ID]
 		ed.name, ed.addr, ed.notes = h.Name, h.Addr, h.Notes
 		ed.port = strconv.Itoa(h.PortOr22())
 		ed.auth, ed.user, ed.keyPath = h.Auth, h.User, h.KeyPath
@@ -224,8 +230,13 @@ func (a *App) saveEditor() {
 	var h *config.Host
 	if ed.id != "" {
 		// Deleted in the manager while the editor was open: not saved back.
+		// An ATSi device that left the manifest meanwhile is deleted too,
+		// and says so.
 		if h = a.hosts.Host(ed.id); h == nil || h.Deleted() {
 			ed.saveErr = locales.ErrHostDeleted
+			if config.IsATSiHost(ed.id) {
+				ed.saveErr = locales.AtsiHostGone
+			}
 			return
 		}
 	} else {
@@ -234,8 +245,17 @@ func (a *App) saveEditor() {
 		ed.id = h.ID
 	}
 	port, _ := strconv.Atoi(strings.TrimSpace(ed.port))
-	h.Name, h.Addr, h.Port, h.Notes = strings.TrimSpace(ed.name), strings.TrimSpace(ed.addr), port, ed.notes
-	h.User, h.Auth = strings.TrimSpace(ed.user), ed.auth
+	// What the ATSi manifest says of its host is kept as the manifest
+	// says it, however the fields were left: by what the host is now, not
+	// what it was as the editor opened, as a sync may have run since.
+	atsi := config.IsATSiHost(h.ID)
+	if !atsi {
+		h.Name, h.Addr, h.Port, h.Notes = strings.TrimSpace(ed.name), strings.TrimSpace(ed.addr), port, ed.notes
+	}
+	if !atsi || !a.atsi.withUser[h.ID] {
+		h.User = strings.TrimSpace(ed.user)
+	}
+	h.Auth = ed.auth
 	secret := ed.password
 	h.KeyPath = ""
 	switch ed.auth {
@@ -353,17 +373,21 @@ func (a *App) editorView(c *ui.Context) {
 func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string, input func(ui.Element) ui.Element) {
 	ui.Form(c, func() {
 		ui.Fieldset(c, locales.SectionGeneral(), func() {
-			ui.Field(c, locales.FieldName(), func() {
-				input(ui.TextInput(c, &ed.name).Placeholder(locales.FieldNamePlaceholder()))
+			// An ATSi host's fields of its manifest are shown, not edited.
+			name := ui.Field(c, locales.FieldName(), func() {
+				input(ui.TextInput(c, &ed.name).Placeholder(locales.FieldNamePlaceholder()).Disabled(ed.atsi))
 			})
+			if ed.atsi {
+				name.Description(locales.AtsiManagedFields())
+			}
 			ui.Field(c, locales.FieldHost(), func() {
-				input(ui.TextInput(c, &ed.addr).Placeholder(locales.FieldHostPlaceholder()).AutoFocus())
+				input(ui.TextInput(c, &ed.addr).Placeholder(locales.FieldHostPlaceholder()).AutoFocus().Disabled(ed.atsi))
 			}).Error(errs[fieldAddr])
 			ui.Field(c, locales.FieldPort(), func() {
-				input(ui.TextInput(c, &ed.port).Width(90))
+				input(ui.TextInput(c, &ed.port).Width(90).Disabled(ed.atsi))
 			}).Error(errs[fieldPort])
 			ui.Field(c, locales.FieldNotes(), func() {
-				ui.TextArea(c, &ed.notes).Lines(2, 4)
+				ui.TextArea(c, &ed.notes).Lines(2, 4).Disabled(ed.atsi)
 			})
 		})
 		ui.Fieldset(c, locales.SectionAuth(), func() {
@@ -376,7 +400,7 @@ func (a *App) sshPage(c *ui.Context, ed *connEditor, errs map[editorField]string
 				}
 			})
 			ui.Field(c, locales.FieldUser(), func() {
-				input(ui.TextInput(c, &ed.user))
+				input(ui.TextInput(c, &ed.user).Disabled(ed.atsiUser))
 			}).Error(errs[fieldUser])
 			switch ed.auth {
 			case config.AuthAgent:

@@ -15,6 +15,7 @@ behind each setting.
   - [Safety](#safety)
 - [settings.json](#settingsjson)
 - [Sync](#sync)
+- [ATSi directory](#atsi-directory)
 - [Command history](#command-history)
 - [quickcommands.json](#quickcommandsjson)
 - [commandeditor.txt](#commandeditortxt)
@@ -43,6 +44,7 @@ instead.
 | `icon-themes/` | File icon themes installed from VSIX files, as `<publisher>.<name>.vsix`. |
 | `sync-state.json` | What the last sync synced (see [Sync](#sync)). |
 | `hosts.before-sync.json` | `hosts.json` as it was before the last sync that changed it. |
+| `atsi-tree.json` | The last manifest of the ATSi directory that synced (see [ATSi directory](#atsi-directory)). |
 | `history/<host ID>.txt` | The command bar's history of each host, and `history/local.txt` of local terminals (see [Command history](#command-history)). |
 | `quickcommands.json` | The Commands tab's quick commands (see [quickcommands.json](#quickcommandsjson)). |
 | `quickcommands.json.broken-<date-time>` | A copy of a `quickcommands.json` that could not be read. |
@@ -274,7 +276,7 @@ local: `sidebarWidth`, `monitorPercent`, `terminalPercent`, `treeWidth`,
 `commandEditorWidth`, `commandEditorPercent`, `commandEditorNoEnter`,
 `commandEditorClear`, `termBackground`, `localShell`, `sshAgent`, `downloadDir`,
 `askDownloadDir`, `sftpQuickDelete`, `noConfirmSftpQuickDelete`,
-`sftpMenuOrder`, `sftpMenuHidden`, `sync`,
+`sftpMenuOrder`, `sftpMenuHidden`, `sync`, `atsi`,
 `geoLocations`, `geoLocationsV6`, `geoOnline`, `leftPanelPage` and
 `connectionTreeExpanded` (the left panel's page and the folders open are
 where this computer's window was left, as the pane sizes are), and a
@@ -301,6 +303,157 @@ the binary fields in base64. Decrypted, `data` is
 where folders and hosts are those of `hosts.json`, settings the synced
 keys of `settings.json`, and secrets the saved passwords by their key in
 the credential store.
+
+## ATSi directory
+
+The ATSi device directory (see [ATSi directory](features.md#atsi-directory))
+is the `atsi` object of `settings.json`, kept on each computer (not
+synced), missing while it has never been set up:
+
+| Key | Meaning | Default (when missing) |
+|---|---|---|
+| `source` | `url` reads the manifest over HTTP(S), `file` from a file on this computer. | No directory. |
+| `url` | The manifest's `http://` or `https://` address, for `url`. | None. |
+| `file` | The manifest's path, for `file`. | None. |
+| `interval` | Minutes between syncs: 5, 10, 15, 30 or 60. | 10 |
+| `tokenOrigin` | The origin (`https://host:port`) of `url` when the bearer token was saved: the token is sent there only. | None. |
+
+The fields keep what was typed, spaces included; leading and trailing
+spaces are ignored where they are used.
+
+The bearer token of a URL is not in the file: it is kept in the system's
+credential store under `atsi/token`, saved once its field loses the
+keyboard or typing rests two seconds, not at each key. It is sent as
+`Authorization: Bearer <token>` over `https://` only (a sync with a token
+and an `http://` URL fails rather than send it in clear), and only to
+`tokenOrigin`: after the URL changes to another server, the token is not
+sent until it is entered again; if the server then refuses the request,
+the status says why. A redirect from `https://` to `http://` is refused.
+
+The manifest is JSON:
+
+```json
+{
+  "version": 1,
+  "companies": [
+    { "name": "大连瑞昇达", "hosts": [
+      { "name": "1 号机", "host": "192.168.1.11", "port": 22, "user": "syk", "note": "" }
+    ]}
+  ]
+}
+```
+
+- `version` is `1`.
+- At least one of `companies` and `devices` must be a list: a manifest
+  with neither, or with both `null`, is refused whole (a key renamed, or
+  a generator stopped halfway). An empty list, `[]`, is an empty
+  manifest, said so on purpose.
+- Each company has a `name`, its folder's; companies with the same name
+  are joined into one.
+- Each host has a `name` and a `host` (an IP address or a DNS name), both
+  required; `port` is 22 when missing (here only); `"enabled": false`
+  leaves a host out, as in `devices`; `id` (optional) is an identifier of
+  your choice, as a serial number, that keeps the host's identity as its
+  address or port changes (see below): a string, or a number read as
+  written (`42` is `"42"`), not empty, without control characters, and
+  unique: a device given the `id` another had takes over its connection,
+  saved password included; `user` and `note` are optional (a
+  host without a `user` keeps the one set in its connection editor).
+  A company lists each `host` once.
+- Passwords are never in the manifest: the app asks at the first
+  connection, and keeps them as it does for any host (see
+  [Where passwords are stored](#where-passwords-are-stored)).
+
+Instead of `companies`, or besides it, `devices` lists the devices flat,
+as the PM platform's device list made from the NPS tunnels has them:
+
+```json
+{
+  "version": 1,
+  "devices": [
+    { "pid": "AT_3590_040B", "customer": "湖南合创", "name": "", "host": "203.0.113.5", "port": 50022,
+      "user": "syk", "online": true, "remark": "AT_3590_040B-湖南合创" }
+  ]
+}
+```
+
+- `pid` is the device's ID on the PM platform; when it is missing, the
+  PID at the start of `remark` (as `AT_3590_040B`, the pattern of
+  `PID_RE` in the PM platform's `remote_access_sync.py`) is taken.
+- `customer` is the company folder the device goes in; when it is empty,
+  the customer's name after the PID in `remark` (`AT_3590_040B-湖南合创`);
+  without either, the folder `未分配` (unassigned). These folders come
+  after the companies of `companies`, in the order first met.
+- `name` is optional here: without it, the device shows as its `pid`.
+- `id` (optional) identifies a device without a `pid`, as in `companies`.
+- `host` and `port` are the SSH entry, the NPS tunnel's server address
+  and port, both required; `proxyHost` and `proxyPort`, the PM platform's
+  names, are read when they are missing. There is no default port: 22
+  would reach the NPS server's own SSH, not the device. `enabled: false`
+  leaves a device out.
+- A `pid` listed more than once (one NPS client with several tunnels) is
+  the entry with `online: true`, else the first, as the PM platform picks.
+- `online` (optional) is whether the tunnel's client is connected: the
+  Connections page shows an offline device muted, and its tooltip says
+  "Online" or "Offline".
+- `remark` is the device's notes when `note` is empty.
+
+A manifest that is not valid JSON or has another `version` is refused
+whole, as is one with a fault in `companies` (a field missing or of the
+wrong type, a host listed twice), which is written by hand and said by
+the company's name and the host's place in it: the directory stays as it
+was. An entry of `devices` that is wrong (not an object of this format,
+or missing its `host`, its `port`, or both `name` and `pid`, or a device
+without a `pid` listed twice) is skipped, and the rest are kept: the
+status says "skipped N invalid entries, used M". A device whose entry is skipped
+but whose `pid` can still be read (from `pid`, even of the wrong type, or
+`remark`) is still listed: its connection, if shown, stays as it is, with
+its last address and port, until its entry is right again; one already
+deleted stays deleted. Names, addresses, PIDs and IDs with control
+characters are wrong entries too.
+
+When more entries of `devices` are skipped than kept, or all of them
+(say 2 of 3 invalid, or 3 of 3), the manifest is refused whole, as a
+change of format on the PM platform's side would make it: the sync fails,
+no device is deleted, `atsi-tree.json` keeps the last good manifest, and
+the status says this sync was abandoned, with the number skipped. Half or fewer
+skipped (1 of 2, 1 of 4) is accepted as above. An empty list, or one of
+devices all `enabled: false`, skips nothing and is accepted.
+
+A device is identified by its `pid` when it has one, so it keeps its
+identity as it moves to another customer or tunnel; else by its `id`;
+else by its company's name, its `host` and its `port`, all three
+(devices behind one NPS server share its address). In `hosts.json`, the
+root folder has the ID `atsi`, a company's folder `atsi-c-<hash>` of its
+name, and a host `atsi-h-<hash>` of that identity, each kind of identity
+in a namespace of its own. The ID is the same whenever the device is
+listed, so a sync updates a host in place, and its sessions, command
+history and saved password stay with it, across restarts, the directory
+turned off and on, and the device missing from the manifest for a while.
+For a device without a `pid` or `id`, renaming its company or changing
+its address or port makes another host; and a device listed later at the
+same company, address and port is taken for the same one, inheriting its
+connection and saved password, as when an NPS port is given to another
+device: give devices a `pid` or `id` where that can happen. Everything else on the host (how it
+logs in, its key, proxy, tunnels and terminal options) is the user's, set
+in the connection editor, and kept.
+
+A host gone from the manifest, or kept while the directory is turned
+off, is not removed: it is deleted (`deletedAt` in `hosts.json`), shown
+nowhere, not even among the deleted connections of the connection
+manager, and comes back as it was, with its settings, sessions, command
+history and saved password, when the manifest lists it again with the
+same identity. Only 90 days after a host left is it removed for good,
+with its saved passwords and command history. The user's own hosts and folders are never touched; an import
+into a folder named as one of the directory's makes a folder of the
+user's own.
+
+`atsi-tree.json`, next to `hosts.json`, keeps the last manifest that
+synced (`manifest`), where it came from (`source`) and when
+(`syncedAt`): the app shows it at start, before the first sync, and when
+offline. After the source changes, the tree keeps the directory of the
+previous one, and the status says so, until the new one syncs; the time
+of the last sync is that of the current source only.
 
 ## Command history
 

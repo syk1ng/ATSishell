@@ -375,7 +375,9 @@ func Import(s *config.Store, entries []*Entry, at time.Time) []*config.Host {
 func folderFor(s *config.Store, path []string) string {
 	parent := ""
 	for _, name := range path {
-		i := slices.IndexFunc(s.Subfolders(parent), func(f *config.Folder) bool { return f.Name == name })
+		// The ATSi directory's folders take nothing in: an import's folder
+		// named as one is a folder of the user's own.
+		i := slices.IndexFunc(s.Subfolders(parent), func(f *config.Folder) bool { return f.Name == name && !config.IsATSiFolder(f.ID) })
 		if i >= 0 {
 			parent = s.Subfolders(parent)[i].ID
 			continue

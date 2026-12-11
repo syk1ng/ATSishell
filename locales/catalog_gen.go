@@ -11475,3 +11475,277 @@ func ConnectSelectedBody() string { return In(i18n.Locale()).ConnectSelectedBody
 func (msgs Messages) ConnectSelectedBody() string {
 	return Catalog.Format(msgs.locale, "connectSelectedBody", nil)
 }
+
+// OptionsATSi says "ATSi directory"
+// in the language the app shows.
+func OptionsATSi() string { return In(i18n.Locale()).OptionsATSi() }
+
+// OptionsATSi says "ATSi directory"
+// in the language of msgs.
+func (msgs Messages) OptionsATSi() string {
+	return Catalog.Format(msgs.locale, "optionsATSi", nil)
+}
+
+// AtsiIntro says "The ATSi folder, always first in the connection tree, lists the devices at each customer company, made from a manifes…"
+// in the language the app shows.
+func AtsiIntro() string { return In(i18n.Locale()).AtsiIntro() }
+
+// AtsiIntro says "The ATSi folder, always first in the connection tree, lists the devices at each customer company, made from a manifes…"
+// in the language of msgs.
+func (msgs Messages) AtsiIntro() string {
+	return Catalog.Format(msgs.locale, "atsiIntro", nil)
+}
+
+// AtsiSource says "Manifest"
+// in the language the app shows.
+func AtsiSource() string { return In(i18n.Locale()).AtsiSource() }
+
+// AtsiSource says "Manifest"
+// in the language of msgs.
+func (msgs Messages) AtsiSource() string {
+	return Catalog.Format(msgs.locale, "atsiSource", nil)
+}
+
+// AtsiSourceOff says "Off"
+// in the language the app shows.
+func AtsiSourceOff() string { return In(i18n.Locale()).AtsiSourceOff() }
+
+// AtsiSourceOff says "Off"
+// in the language of msgs.
+func (msgs Messages) AtsiSourceOff() string {
+	return Catalog.Format(msgs.locale, "atsiSourceOff", nil)
+}
+
+// AtsiSourceURL says "HTTP(S) URL"
+// in the language the app shows.
+func AtsiSourceURL() string { return In(i18n.Locale()).AtsiSourceURL() }
+
+// AtsiSourceURL says "HTTP(S) URL"
+// in the language of msgs.
+func (msgs Messages) AtsiSourceURL() string {
+	return Catalog.Format(msgs.locale, "atsiSourceURL", nil)
+}
+
+// AtsiSourceFile says "Local file"
+// in the language the app shows.
+func AtsiSourceFile() string { return In(i18n.Locale()).AtsiSourceFile() }
+
+// AtsiSourceFile says "Local file"
+// in the language of msgs.
+func (msgs Messages) AtsiSourceFile() string {
+	return Catalog.Format(msgs.locale, "atsiSourceFile", nil)
+}
+
+// AtsiURL says "URL"
+// in the language the app shows.
+func AtsiURL() string { return In(i18n.Locale()).AtsiURL() }
+
+// AtsiURL says "URL"
+// in the language of msgs.
+func (msgs Messages) AtsiURL() string {
+	return Catalog.Format(msgs.locale, "atsiURL", nil)
+}
+
+// AtsiToken says "Bearer token"
+// in the language the app shows.
+func AtsiToken() string { return In(i18n.Locale()).AtsiToken() }
+
+// AtsiToken says "Bearer token"
+// in the language of msgs.
+func (msgs Messages) AtsiToken() string {
+	return Catalog.Format(msgs.locale, "atsiToken", nil)
+}
+
+// AtsiTokenHint says "Optional. Sent as \"Authorization: Bearer …\" and kept in the system's credential store."
+// in the language the app shows.
+func AtsiTokenHint() string { return In(i18n.Locale()).AtsiTokenHint() }
+
+// AtsiTokenHint says "Optional. Sent as \"Authorization: Bearer …\" and kept in the system's credential store."
+// in the language of msgs.
+func (msgs Messages) AtsiTokenHint() string {
+	return Catalog.Format(msgs.locale, "atsiTokenHint", nil)
+}
+
+// AtsiFile says "File"
+// in the language the app shows.
+func AtsiFile() string { return In(i18n.Locale()).AtsiFile() }
+
+// AtsiFile says "File"
+// in the language of msgs.
+func (msgs Messages) AtsiFile() string {
+	return Catalog.Format(msgs.locale, "atsiFile", nil)
+}
+
+// AtsiInterval says "Sync"
+// in the language the app shows.
+func AtsiInterval() string { return In(i18n.Locale()).AtsiInterval() }
+
+// AtsiInterval says "Sync"
+// in the language of msgs.
+func (msgs Messages) AtsiInterval() string {
+	return Catalog.Format(msgs.locale, "atsiInterval", nil)
+}
+
+// AtsiSyncNow says "Sync ATSi Now"
+// in the language the app shows.
+func AtsiSyncNow() string { return In(i18n.Locale()).AtsiSyncNow() }
+
+// AtsiSyncNow says "Sync ATSi Now"
+// in the language of msgs.
+func (msgs Messages) AtsiSyncNow() string {
+	return Catalog.Format(msgs.locale, "atsiSyncNow", nil)
+}
+
+// AtsiSyncing says "Syncing the ATSi directory…"
+// in the language the app shows.
+func AtsiSyncing() string { return In(i18n.Locale()).AtsiSyncing() }
+
+// AtsiSyncing says "Syncing the ATSi directory…"
+// in the language of msgs.
+func (msgs Messages) AtsiSyncing() string {
+	return Catalog.Format(msgs.locale, "atsiSyncing", nil)
+}
+
+// AtsiLastSynced says "ATSi directory synced {time}"
+// in the language the app shows.
+func AtsiLastSynced(time_ string) string { return In(i18n.Locale()).AtsiLastSynced(time_) }
+
+// AtsiLastSynced says "ATSi directory synced {time}"
+// in the language of msgs.
+func (msgs Messages) AtsiLastSynced(time_ string) string {
+	return Catalog.Format(msgs.locale, "atsiLastSynced", map[string]any{"time": time_})
+}
+
+// AtsiSyncFailed says "ATSi sync failed: {error} (last synced {time})"
+// in the language the app shows.
+func AtsiSyncFailed(error string, time_ string) string {
+	return In(i18n.Locale()).AtsiSyncFailed(error, time_)
+}
+
+// AtsiSyncFailed says "ATSi sync failed: {error} (last synced {time})"
+// in the language of msgs.
+func (msgs Messages) AtsiSyncFailed(error string, time_ string) string {
+	return Catalog.Format(msgs.locale, "atsiSyncFailed", map[string]any{"error": error, "time": time_})
+}
+
+// AtsiNeverSynced says "never"
+// in the language the app shows.
+func AtsiNeverSynced() string { return In(i18n.Locale()).AtsiNeverSynced() }
+
+// AtsiNeverSynced says "never"
+// in the language of msgs.
+func (msgs Messages) AtsiNeverSynced() string {
+	return Catalog.Format(msgs.locale, "atsiNeverSynced", nil)
+}
+
+// AtsiBadURL says "the manifest URL must start with http:// or https://"
+// in the language the app shows.
+func AtsiBadURL() string { return In(i18n.Locale()).AtsiBadURL() }
+
+// AtsiBadURL says "the manifest URL must start with http:// or https://"
+// in the language of msgs.
+func (msgs Messages) AtsiBadURL() string {
+	return Catalog.Format(msgs.locale, "atsiBadURL", nil)
+}
+
+// AtsiManagedFields says "Name, host, port and notes come from the ATSi manifest."
+// in the language the app shows.
+func AtsiManagedFields() string { return In(i18n.Locale()).AtsiManagedFields() }
+
+// AtsiManagedFields says "Name, host, port and notes come from the ATSi manifest."
+// in the language of msgs.
+func (msgs Messages) AtsiManagedFields() string {
+	return Catalog.Format(msgs.locale, "atsiManagedFields", nil)
+}
+
+// AtsiOnline says "Online"
+// in the language the app shows.
+func AtsiOnline() string { return In(i18n.Locale()).AtsiOnline() }
+
+// AtsiOnline says "Online"
+// in the language of msgs.
+func (msgs Messages) AtsiOnline() string {
+	return Catalog.Format(msgs.locale, "atsiOnline", nil)
+}
+
+// AtsiOffline says "Offline"
+// in the language the app shows.
+func AtsiOffline() string { return In(i18n.Locale()).AtsiOffline() }
+
+// AtsiOffline says "Offline"
+// in the language of msgs.
+func (msgs Messages) AtsiOffline() string {
+	return Catalog.Format(msgs.locale, "atsiOffline", nil)
+}
+
+// AtsiSkipped says "{skipped, plural, one {skipped # invalid entry} other {skipped # invalid entries}}, used {used}"
+// in the language the app shows.
+func AtsiSkipped(skipped int, used int) string { return In(i18n.Locale()).AtsiSkipped(skipped, used) }
+
+// AtsiSkipped says "{skipped, plural, one {skipped # invalid entry} other {skipped # invalid entries}}, used {used}"
+// in the language of msgs.
+func (msgs Messages) AtsiSkipped(skipped int, used int) string {
+	return Catalog.Format(msgs.locale, "atsiSkipped", map[string]any{"skipped": skipped, "used": used})
+}
+
+// AtsiStale says "showing the directory of the previous manifest until this one syncs"
+// in the language the app shows.
+func AtsiStale() string { return In(i18n.Locale()).AtsiStale() }
+
+// AtsiStale says "showing the directory of the previous manifest until this one syncs"
+// in the language of msgs.
+func (msgs Messages) AtsiStale() string {
+	return Catalog.Format(msgs.locale, "atsiStale", nil)
+}
+
+// AtsiTokenNeedsHTTPS says "the bearer token is only sent over https://"
+// in the language the app shows.
+func AtsiTokenNeedsHTTPS() string { return In(i18n.Locale()).AtsiTokenNeedsHTTPS() }
+
+// AtsiTokenNeedsHTTPS says "the bearer token is only sent over https://"
+// in the language of msgs.
+func (msgs Messages) AtsiTokenNeedsHTTPS() string {
+	return Catalog.Format(msgs.locale, "atsiTokenNeedsHTTPS", nil)
+}
+
+// AtsiDowngrade says "the server redirected from https:// to http://, which was refused"
+// in the language the app shows.
+func AtsiDowngrade() string { return In(i18n.Locale()).AtsiDowngrade() }
+
+// AtsiDowngrade says "the server redirected from https:// to http://, which was refused"
+// in the language of msgs.
+func (msgs Messages) AtsiDowngrade() string {
+	return Catalog.Format(msgs.locale, "atsiDowngrade", nil)
+}
+
+// AtsiTokenOtherOrigin says "The token was saved for another address and is not sent to this one: enter it again for this URL."
+// in the language the app shows.
+func AtsiTokenOtherOrigin() string { return In(i18n.Locale()).AtsiTokenOtherOrigin() }
+
+// AtsiTokenOtherOrigin says "The token was saved for another address and is not sent to this one: enter it again for this URL."
+// in the language of msgs.
+func (msgs Messages) AtsiTokenOtherOrigin() string {
+	return Catalog.Format(msgs.locale, "atsiTokenOtherOrigin", nil)
+}
+
+// AtsiHostGone says "This device has left the ATSi manifest: the changes were not saved."
+// in the language the app shows.
+func AtsiHostGone() string { return In(i18n.Locale()).AtsiHostGone() }
+
+// AtsiHostGone says "This device has left the ATSi manifest: the changes were not saved."
+// in the language of msgs.
+func (msgs Messages) AtsiHostGone() string {
+	return Catalog.Format(msgs.locale, "atsiHostGone", nil)
+}
+
+// AtsiTooManyInvalid says "{skipped} of {total} device entries are invalid (as {example}): too many, so this sync was abandoned and nothing was …"
+// in the language the app shows.
+func AtsiTooManyInvalid(skipped int, total int, example string) string {
+	return In(i18n.Locale()).AtsiTooManyInvalid(skipped, total, example)
+}
+
+// AtsiTooManyInvalid says "{skipped} of {total} device entries are invalid (as {example}): too many, so this sync was abandoned and nothing was …"
+// in the language of msgs.
+func (msgs Messages) AtsiTooManyInvalid(skipped int, total int, example string) string {
+	return Catalog.Format(msgs.locale, "atsiTooManyInvalid", map[string]any{"skipped": skipped, "total": total, "example": example})
+}

@@ -271,6 +271,10 @@ type Settings struct {
 	// settings are synced, if anywhere (sync.go).
 	Sync SyncSettings `json:"sync,omitzero"`
 
+	// ATSi is where the ATSi device directory's manifest is, if anywhere
+	// (atsi.go).
+	ATSi ATSiSettings `json:"atsi,omitzero"`
+
 	// The Command bar page of the options (Terminal › Command bar), all
 	// on by default, so each is named for turning it off.
 	//

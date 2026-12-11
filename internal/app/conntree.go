@@ -217,6 +217,17 @@ func (a *App) connectionPage(c *ui.Context) {
 		if m.saveErr != nil {
 			ui.Text(c, m.saveErr()).TextColor(theme.Danger).FontSize(12).Padding(0, 6)
 		}
+		// A failed sync of the ATSi directory leaves it as it was: say so,
+		// with when it last worked. A sync that skipped entries of the
+		// manifest, or a directory of another source, is said too, muted.
+		if st := &a.atsi; a.settings.ATSi.Enabled() {
+			switch {
+			case st.err != nil:
+				ui.Text(c, a.atsiStatus()).TextColor(theme.Danger).FontSize(12).Padding(0, 6)
+			case !st.running && (st.skipped > 0 || a.atsiStale()):
+				ui.Text(c, a.atsiStatus()).TextColor(theme.TextMuted).FontSize(12).Padding(0, 6)
+			}
+		}
 	})
 	for _, fn := range later {
 		fn()
@@ -288,8 +299,30 @@ func (a *App) connTreeRow(c *ui.Context, m *managerState, it managerItem, r ui.O
 		})
 		a.managerItemMenu(c, m, menu, it, later)
 	})
+	// An ATSi device the manifest says is offline shows muted, and its
+	// tooltip says which it is.
+	online, known := false, false
 	if h != nil {
-		row.Tooltip(hostTooltip(h))
+		online, known = a.atsiOnline(h)
+		if known && !online && !m.isChosen(it) {
+			color = muted
+		}
+	}
+	if h != nil {
+		tip := hostTooltip(h)
+		if known {
+			state := locales.AtsiOffline()
+			if online {
+				state = locales.AtsiOnline()
+			}
+			tip += "\n" + state
+		}
+		row.Tooltip(tip)
+	} else if f.ID == config.ATSiRootID {
+		// The ATSi directory's root says how its sync went.
+		if tip := a.atsiStatus(); tip != "" {
+			row.Tooltip(tip)
+		}
 	}
 	row.Children(func() {
 		if r.Depth > 0 {

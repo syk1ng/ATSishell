@@ -35,6 +35,7 @@ const (
 	pageFileMenus  = "files/menus"
 	pageNetwork    = "network"
 	pageSync       = "sync"
+	pageATSi       = "atsi"
 )
 
 // optionPage is a page of the options window.
@@ -111,6 +112,10 @@ var optionPages = []optionPage{
 	{
 		id: pageSync, title: locales.OptionsSync,
 		view: (*App).syncPage,
+	},
+	{
+		id: pageATSi, title: locales.OptionsATSi,
+		view: (*App).atsiPage,
 	},
 }
 
